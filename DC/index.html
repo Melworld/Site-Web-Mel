@@ -26,7 +26,7 @@ input:focus,select:focus{border-color:var(--vi);outline:0}select{width:auto;padd
 .box>:not(.poster){margin-inline:22px}.poster{margin:0 14px 20px!important;aspect-ratio:16/9;border-radius:26px;overflow:hidden;background:#000}.poster img{width:100%;height:100%;object-fit:cover;display:block}
 .box h1{text-align:center;font-size:38px;font-weight:800;letter-spacing:-.04em;margin:0 22px 2px}
 .tabs{display:flex;gap:6px;margin-top:20px;background:rgba(27,18,64,.07);padding:5px;border-radius:999px}.tabs button{flex:1;background:none;border:0;border-radius:999px;padding:9px;font-weight:600}.tabs .on{background:var(--sf);color:#fff}
-.hint{font-size:12px;color:var(--mu);margin-top:8px}#demo{width:calc(100% - 44px);margin-top:12px}
+.hint{font-size:12px;color:var(--mu);margin-top:8px}
 /* coque : en-tête simple + dock flottant */
 header{display:flex;justify-content:space-between;align-items:center;max-width:1100px;margin:0 auto;padding:18px 24px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.03em}.brand img{width:38px;height:38px;border-radius:12px;object-fit:cover}
@@ -154,7 +154,6 @@ dialog select{width:100%}.pks{max-height:180px;overflow:auto}.pks label{display:
    <div class="hint">Ton compte est créé en Recrue et reste bloqué jusqu’à activation par la direction.</div>
    <button class="btn full">Demander l’accès</button></form>
   <div class="msg" id="am" role="alert"></div>
-  <button type="button" class="gh" id="demo">Essayer avec le compte test</button>
  </div></div>
 </section>
 <div id="app">
@@ -351,8 +350,7 @@ function abs(){
  rowsOr(absn.map(a=>`<div class="item"><div class="mid"><b>${esc(byId(a.uid).name)}</b><small class="mu">${fr(a.from)} → ${fr(a.to)}${a.reason?' · '+esc(a.reason):''}</small></div>${st(a)}<button class="gh sm" data-delabs="${a.id}">Supprimer</button></div>`).join(''),'Aucune absence enregistrée.')}
 function settingsBox(){
  const sw=(p,i)=>`<button class="tile pal ${i===pal?'on':''}" data-pal="${i}" style="background:linear-gradient(135deg,${p[1].join(',')})"><b>${p[0]}</b><span><i style="background:${p[2]}"></i><i style="background:${p[3]}"></i></span></button>`,L=PAL.length-1;
- return `<div class="bento">${PAL.slice(0,L).map(sw).join('')}<div class="tile pal pc ${pal===L?'on':''}"><b>Mes couleurs</b><div class="cc"><label>Principale<input type="color" data-cc="a" value="${cust.a}"></label><label>Secondaire<input type="color" data-cc="b" value="${cust.b}"></label></div><button class="btn sm" data-pal="${L}">Utiliser</button></div></div>`+
- (demo?`<h2 class="sh">Rôle de test</h2><div class="chips">${users.filter(u=>u.on).map(u=>`<button class="chip ${u.id===me.id?'on':''}" data-as="${u.id}">${esc(u.name.split(' ')[0])} · ${rk(u)}${u.adm?' (admin)':''}</button>`).join('')}</div>`:'')}
+ return `<div class="bento">${PAL.slice(0,L).map(sw).join('')}<div class="tile pal pc ${pal===L?'on':''}"><b>Mes couleurs</b><div class="cc"><label>Principale<input type="color" data-cc="a" value="${cust.a}"></label><label>Secondaire<input type="color" data-cc="b" value="${cust.b}"></label></div><button class="btn sm" data-pal="${L}">Utiliser</button></div></div>`}
 function settings(){return head('⚙️ Paramètres','Ambiance du site, enregistrée sur cet appareil')+settingsBox()}
 const DOCK=[['home','Accueil','🏠'],['container','Mes Conteneurs','📦'],['atm','Mes ATM','🏧'],['superette','Mes Supérettes','🏪'],['ops','Mes Opérations','🎯'],['space','Mon Espace','🧭'],['hub','Administration','🛡️']];
 const can=p=>ret(me)?['home','space','settings'].includes(p):ADMP.includes(p)||p==='hub'?isA(me):K[p]?canD(me):p==='ops'?canOps(me):true;
@@ -409,14 +407,7 @@ $('#fup').onsubmit=async e=>{e.preventDefault();const n=$('#n2').value.trim(),p=
  try{const {data,error}=await sb.auth.signUp({email:await email(n.toLowerCase()),password:pw(p),options:{data:{rp_name:n,rp_key:n.toLowerCase(),discord:d}}});if(error)throw error;
   if(data.user?.identities?.length===0)return setMsg('Ce nom RP existe déjà.');if(data.session)await sb.auth.signOut();e.target.reset();setMsg('Demande envoyée. Un administrateur doit activer ton compte.',true)}
  catch(x){console.error(x);setMsg(/already|registered/i.test(x.message||'')?'Ce nom RP existe déjà.':'Création refusée : '+(x.message||'erreur'))}};
-/* compte test */
-$('#demo').onclick=()=>{demo=true;today=iso(new Date());
- const N=['Test Admin','Diego Reyes','Carlos Mendoza','Lucia Navarro','Mateo Cruz','Pablo Ortiz','Sofia Herrera','Nouveau Venu'],R=[2,1,3,4,5,6,7,6];
- users=N.map((n,i)=>({id:'d'+i,name:n,discord:n.split(' ')[0].toLowerCase()+'#0'+i,rank:R[i],on:i<7,adm:i===0}));subs=[];let c=0;
- users.filter(u=>u.on&&u.rank<7).forEach((u,i)=>week().filter(d=>d<=today).forEach((d,j)=>Object.keys(K).forEach((k,x)=>{if((i+j+x)%3===2)return;const bad=(i+j)%7===0;
-  subs.push({id:'s'+c++,uid:u.id,date:d,qty:Math.max(1,K[k].max-(i+j)%3),kind:k,amt:k==='container'?0:(k==='atm'?4200:2600)+i*350,photo:'',note:'',st:(d===today&&x===0&&i%2===0)?'p':bad?'r':'v',reason:bad?'Preuve illisible':''})})));
- ops=['fleeca','cambrio','weed','speedo'].map((t,i)=>({id:'o'+i,type:t,date:add(today,i-1),time:'21:00',members:['d0','d1','d2'],note:i?'':'Entrée par le parking',res:i===0?'win':null}));
- ann='Réunion samedi 21h au QG, présence obligatoire.';enter(users[0]);flash('Compte test : données fictives, rien n’est enregistré.')};
+
 /* page principale + menu coulissant */
 function landing(){
  const G=!me,pend=subs.filter(s=>s.st==='p').length+users.filter(u=>!u.on).length+spds.filter(s=>s.st==='p').length,wd=week(),val=subs.filter(s=>s.st==='v'&&wd.includes(s.date)).length,nops=ops.filter(o=>!o.res&&o.date>=today).length,act=users.filter(u=>u.on).length,
@@ -472,10 +463,6 @@ $('#dnt').onclick=async e=>{const b=e.target.closest('[data-nid]'),all=e.target.
  try{if(b){const n=notifs.find(x=>x.id===b.dataset.nid);if(n){n.read=true;if(!demo)await sb.from('notifications').update({read:true}).eq('id',n.id)}}
  else if(all){notifs.forEach(n=>n.read=true);if(!demo)await sb.from('notifications').update({read:true}).eq('user_id',me.id).eq('read',false)}
  else if(clr){notifs=[];if(!demo)await sb.from('notifications').delete().eq('user_id',me.id)}else return}catch(x){console.error(x)}fillN();bell()};
-const D0=$('#demo').onclick;$('#demo').onclick=()=>{D0();const t=today;
- spds=[['d6','acide','armes','p'],['d6','phosphore','sale','v'],['d6','autre','services','p']].map((x,i)=>({id:'sp'+i,uid:x[0],type:x[1],give:x[2],desc:x[1]==='autre'?'Caisse mixte':'',st:x[3],reason:''}));
- absn=[{id:'ab1',uid:'d5',from:t,to:add(t,2),reason:'Voyage'}];notifs=[{id:'n1',title:'Preuve validée',body:'Tes conteneurs de lundi sont validés.',kind:'ok',read:false,at:Date.now()-36e5},{id:'n2',title:'Nouvelle opération',body:'Fleeca prévue ce soir à 21h.',kind:'op',read:false,at:Date.now()-72e5}];
- ops.forEach((o,i)=>o.late=i===1);render()};
 /* actions 3 : demandes, perso, rôles */
 async function loadR(){try{const {data,error}=await sb.from('op_requests').select('id,user_id,op_type,op_date,op_time,note,status,reason,created_at').order('created_at',{ascending:false});reqOk=!error;reqs=error?[]:(data||[]).map(x=>({id:x.id,uid:x.user_id,type:x.op_type,date:x.op_date,time:(x.op_time||'').slice(0,5),note:x.note||'',st:x.status,reason:x.reason||''}))}catch(e){reqOk=false;reqs=[]}}
 const load1=load;load=async function(){await load1();await loadR()};
@@ -486,14 +473,12 @@ async function acceptReq(id){const r=reqs.find(x=>x.id===id);if(!r)return;
 $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const g=t.dataset;
  if('newreq' in g&&canReq(me)){$('#frq').reset();$('#qd').value=today;$('#qd').min=today;$('#qi').value='21:00';$('#qm').textContent='';$('#drq').showModal()}
  if(g.racc&&canMgr(me))acceptReq(g.racc);
- if(g.rno&&canMgr(me)){rid=g.rno;rt='op_requests';$('#frf').reset();$('#dr').showModal()}
- if(g.as&&demo){me=users.find(u=>u.id===g.as);flash('Rôle de test : '+rk(me));render()}});
+ if(g.rno&&canMgr(me)){rid=g.rno;rt='op_requests';$('#frf').reset();$('#dr').showModal()}});
 $('#view').addEventListener('input',e=>{const c=e.target.closest('[data-cc]');if(!c)return;cust[c.dataset.cc]=c.value;pal=PAL.length-1;applyPal()});
 $('#view').addEventListener('change',e=>{if(e.target.closest('[data-cc]'))render()});
 $('#frq').onsubmit=async e=>{e.preventDefault();const m=$('#qm'),d=$('#qd').value,r={op_type:$('#qt').value,op_date:d,op_time:$('#qi').value,note:$('#qn').value.trim()};if(d<today)return m.textContent='Choisis aujourd’hui ou un jour à venir.';
  try{if(demo)reqs.unshift({id:'x'+Date.now(),uid:me.id,type:r.op_type,date:d,time:r.op_time,note:r.note,st:'p',reason:''});else{const {error}=await sb.from('op_requests').insert({user_id:me.id,...r,status:'p'});if(error)throw error;await load()}$('#drq').close();render();flash('Demande envoyée aux responsables.')}
  catch(x){console.error(x);m.textContent='Envoi impossible : table « op_requests » manquante ou droits insuffisants.'}};
-const D1=$('#demo').onclick;$('#demo').onclick=()=>{D1();reqs=[{id:'q1',uid:'d3',type:'gofast',date:add(today,1),time:'22:00',note:'Livraison au port',st:'p',reason:''}];render()};
 /* connexion à la demande */
 function openLogin(t){want=t||'space';$('#auth').classList.remove('hide');setMsg('');setTimeout(()=>{try{$('#n1').focus()}catch(e){}},50)}
 function closeLogin(){$('#auth').classList.add('hide');want=null}
@@ -507,5 +492,5 @@ $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
 (async()=>{try{sb=supabase.createClient(SB_URL,SB_KEY);const {data:{session}}=await sb.auth.getSession();
  if(session){await load();const u=users.find(x=>x.id===session.user.id);if(u?.on)enter(u);else await sb.auth.signOut()}
  ['profiles','submissions','announcements','operations','absences','notifications','speedos','op_requests'].reduce((ch,t)=>ch.on('postgres_changes',{event:'*',schema:'public',table:t},async()=>{if(me&&!demo){await load();render()}}),sb.channel('live')).subscribe()}
- catch(e){console.error(e);setMsg('Impossible de joindre Supabase (le compte test reste utilisable).')}if(!me)render()})();
+ catch(e){console.error(e);setMsg('Impossible de joindre Supabase.')}if(!me)render()})();
 </script></body></html>
