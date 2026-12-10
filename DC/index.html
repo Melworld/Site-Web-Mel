@@ -140,6 +140,8 @@ dialog select{width:100%}.pks{max-height:180px;overflow:auto}.pks label{display:
 
 .tw th button{display:flex;align-items:center;gap:6px;background:none;border:0;font:inherit;color:inherit;padding:0;cursor:pointer}.tw th.n button{margin-left:auto}.tw th.on{color:var(--ink)}.tw .ar{font-size:10px;opacity:.5}.tw th.on .ar{opacity:1;color:var(--co)}
 .sub1{font-size:11px;color:var(--mu);margin-top:3px;font-weight:400}.tw tr.abs td{background:rgba(255,176,32,.14)}
+
+.wnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}.wl{display:grid;line-height:1.2;min-width:150px;text-align:center}.wl small{color:var(--mu)}.gh:disabled{opacity:.35;cursor:default}.sorts{align-items:center}.sorts .mu{font-size:13px}
 </style></head><body>
 <section id="auth" class="hide">
  <div class="side"><div class="box"><button type="button" class="gh sm xclose" id="aclose" aria-label="Fermer">✕</button><div class="poster"><img id="cov" alt=""></div>
@@ -202,7 +204,7 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const add=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)},fr=s=>s.split('-').reverse().join('/'),ws=s=>add(s,-((new Date(s+'T12:00:00').getDay()+6)%7)),fmt=n=>Number(n||0).toLocaleString('fr-FR')+' $';
 let sb,me,users=[],subs=[],ops=[],ann='',page='home',demo=false,today=iso(new Date()),dk='container',rid=null;
-const week=()=>[0,1,2,3,4,5,6].map(i=>add(ws(today),i)),byId=id=>users.find(u=>u.id===id)||{name:'(supprimé)',rank:6},rk=u=>RANKS[u.rank]||'Recrue';
+const WP=['container','atm','superette','hub','team','stats','hist','valid','spd','ops','abs'];let wOff=0,hAll=false;const week=()=>{const b=add(ws(today),-7*(WP.includes(page)?wOff:0));return [0,1,2,3,4,5,6].map(i=>add(b,i))},byId=id=>users.find(u=>u.id===id)||{name:'(supprimé)',rank:6},rk=u=>RANKS[u.rank]||'Recrue';
 const isA=u=>!!u.adm,asso=u=>u.rank===ASSO,ret=u=>u.rank===RET,canD=u=>!asso(u)&&!ret(u);
 const dq=(id,d,k,st)=>subs.filter(s=>s.uid===id&&s.date===d&&s.kind===k&&(st?s.st===st:s.st!=='r')).reduce((a,s)=>a+s.qty,0);
 const done=(id,k)=>week().filter(d=>dq(id,d,k,'v')>=K[k].max).length;
@@ -243,18 +245,18 @@ function space(){
  const adm=isA(me)?`<h2 class="sh">Direction</h2><div class="bento"><button class="tile adm" data-go="valid"><span>Preuves à valider</span><b>${pend}</b></button><button class="tile adm b2" data-go="members"><span>Comptes en attente</span><b>${inact}</b></button></div>`:'';
  return `${myWeek()}${ann||isA(me)?`<div class="ann"><span>📣 ${ann?esc(ann):'Aucune annonce.'}</span>${isA(me)?'<button class="gh sm" data-ann>Modifier</button>':''}</div>`:''}<div class="bento">${kinds}</div>${canOps(me)?`<h2 class="sh">Opérations</h2>${opsBody()}`:''}<h2 class="sh">Paramètres</h2>${settingsBox()}`}
 function act(k){
- const v=K[k],wd=week(),mine=subs.filter(s=>s.uid===me.id&&s.kind===k&&wd.includes(s.date)).sort((a,b)=>b.date.localeCompare(a.date)),u=dq(me.id,today,k),dn=done(me.id,k),c=k==='container',
+ const v=K[k],wd=week(),mine=subs.filter(s=>s.uid===me.id&&s.kind===k&&wd.includes(s.date)).sort((a,b)=>b.date.localeCompare(a.date)),u=wOff?wd.reduce((a,d)=>a+dq(me.id,d,k),0):dq(me.id,today,k),dn=done(me.id,k),c=k==='container',
  money=subs.filter(s=>s.uid===me.id&&s.kind===k&&s.st==='v'&&wd.includes(s.date)).reduce((a,s)=>a+s.amt,0);
- return head(`${v.i} ${v.t}`,`Objectif : ${MIN} jours à ${v.max} ${v.u}`)+
- `<div class="split"><article class="tile k-${k}"><div class="tt"><span>Aujourd’hui</span></div><div class="num">${u}<small>/${v.max}</small></div>${dots(me.id,k)}<button class="btn lg" data-new="${k}">+ Déclarer</button></article>
+ return head(`${v.i} ${v.t}`,`Objectif : ${MIN} jours à ${v.max} ${v.u}`)+wnav()+
+ `<div class="split"><article class="tile k-${k}"><div class="tt"><span>${wOff?'Total de la semaine':'Aujourd’hui'}</span></div>${wOff?`<div class="num">${u}<small>${v.u}</small></div>`:`<div class="num">${u}<small>/${v.max}</small></div>`}${dots(me.id,k)}${wOff?'':`<button class="btn lg" data-new="${k}">+ Déclarer</button>`}</article>
  <article class="tile"><div class="tt"><span>Cette semaine</span></div><div class="num">${dn}<small>/${MIN} jours</small></div>${c?'':`<p>${fmt(money)} validés</p>`}<div class="meter"><i style="width:${Math.min(100,dn/MIN*100)}%"></i></div></article></div>
- <h2 class="sh">Mes déclarations</h2>`+rowsOr(mine.map(s=>`<div class="item"><div class="date"><b>${s.date.slice(8)}</b><small>${wk(s.date)}</small></div><div class="mid"><b>${s.qty} ${v.u}${c?'':' · '+fmt(s.amt)}</b><small class="mu">${esc(s.reason||s.note)||'—'}</small></div>${proof(s)}${tag(s)}</div>`).join(''),'Rien déclaré cette semaine. Appuie sur « Déclarer ».')}
+ <h2 class="sh">Mes déclarations</h2>`+sbar('act'+k,[['date','Date'],['qty','Quantité'],['amt','Montant'],['st','Statut']],{k:'date',d:-1})+rowsOr(sortL('act'+k,mine,{date:s=>s.date,qty:s=>s.qty,amt:s=>s.amt,st:s=>s.st},{k:'date',d:-1}).map(s=>`<div class="item"><div class="date"><b>${s.date.slice(8)}</b><small>${wk(s.date)}</small></div><div class="mid"><b>${s.qty} ${v.u}${c?'':' · '+fmt(s.amt)}</b><small class="mu">${esc(s.reason||s.note)||'—'}</small></div>${proof(s)}${tag(s)}</div>`).join(''),'Rien déclaré cette semaine. Appuie sur « Déclarer ».')}
 let reqs=[],reqOk=true;
-const SQLR=`-- 1) Bras droit (2) et Gérant des OP (3) gèrent les opérations
+const SQLR=`-- 1) Direction (Chef, Sous-chef), Bras droit et Gérant des OP gèrent les opérations
 drop policy if exists "ops write" on public.operations;
 create policy "ops write" on public.operations for all to authenticated
- using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (2,3)))
- with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (2,3)));
+ using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (0,1,2,3)))
+ with check(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (0,1,2,3)));
 -- 2) Demandes d’opération des Adjudants
 create table public.op_requests(
  id uuid primary key default gen_random_uuid(),
@@ -264,31 +266,31 @@ create table public.op_requests(
  created_at timestamptz default now());
 alter table public.op_requests enable row level security;
 create policy "req read" on public.op_requests for select to authenticated
- using(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and (p.admin or p.rank in (2,3))));
+ using(user_id=auth.uid() or exists(select 1 from public.profiles p where p.id=auth.uid() and (p.admin or p.rank in (0,1,2,3))));
 create policy "req insert" on public.op_requests for insert to authenticated
  with check(user_id=auth.uid() and status='p' and exists(select 1 from public.profiles p where p.id=auth.uid() and p.active and p.rank=4));
 create policy "req update" on public.op_requests for update to authenticated
- using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (2,3)));`;
+ using(exists(select 1 from public.profiles p where p.id=auth.uid() and p.rank in (0,1,2,3)));`;
 function opsBody(){
- const mg=canMgr(me),as=asso(me),rq=canReq(me),l=ops.filter(o=>mg||isA(me)||o.members.includes(me.id)).slice(0,40),my=spds.filter(s=>s.uid===me.id),pend=reqs.filter(r=>r.st==='p'),mine=reqs.filter(r=>r.uid===me.id),
+ const mg=canMgr(me),as=asso(me),rq=canReq(me),wk0=week(),inW=d=>page!=='ops'||hAll||(wOff?wk0.includes(d):d>=wk0[0]),l=sortL('ops',ops.filter(o=>(mg||isA(me)||o.members.includes(me.id))&&inW(o.date)),{date:o=>o.date+o.time,type:o=>o.type},{k:'date',d:-1}).slice(0,60),my=spds.filter(s=>s.uid===me.id),pend=reqs.filter(r=>r.st==='p'),mine=reqs.filter(r=>r.uid===me.id),
  rt_=o=>o.res==='win'?'<span class="tag v">Réussi</span>':o.res==='fail'?'<span class="tag r">Échec</span>':o.late?'<span class="tag r">En retard</span>':'<span class="tag p">Prévue</span>',
  reqRow=(r,m)=>`<div class="item"><span class="ni">📨</span><div class="mid"><b>${m?esc(byId(r.uid).name)+' · ':''}${OPT[r.type]||esc(r.type)} · ${fr(r.date)} ${esc(r.time)}</b><small class="mu">${esc(r.note||'—')}${r.reason?' · '+esc(r.reason):''}</small></div>${m&&r.st==='p'?`<button class="btn sm" data-racc="${r.id}">Accepter</button><button class="gh sm" data-rno="${r.id}">Refuser</button>`:tag(r)}</div>`,
  bar=(mg?'<button class="btn" data-newop>+ Opération</button>':'')+(rq?'<button class="btn" data-newreq>Demander une opération</button>':'')+(as?'<button class="btn" data-newsp>+ Speedo</button>':'');
  return (bar?`<div class="bar2">${bar}</div>`:'')+
  ((mg||rq)&&!reqOk?`<div class="tile" style="min-height:0;margin-bottom:14px"><b>Table « op_requests » introuvable dans Supabase</b><span class="mu">Exécute ce SQL une fois (SQL Editor), puis recharge la page.</span><pre class="sqlb">${esc(SQLR)}</pre></div>`:'')+
  (mg&&pend.length?`<h3 class="sh3">Demandes à traiter</h3><div class="list">${pend.map(r=>reqRow(r,1)).join('')}</div><h3 class="sh3">Opérations</h3>`:'')+
- rowsOr(l.map(o=>`<div class="item"><div class="date"><b>${o.date.slice(8)}</b><small>${wk(o.date)}</small></div><div class="mid"><b>${OPT[o.type]||esc(o.type)} · ${esc(o.time)}</b><small class="mu">${o.members.map(i=>esc(byId(i).name)).join(', ')||'—'}${o.note?' · '+esc(o.note):''}</small></div>${rt_(o)}${mg?`<div class="oa">${o.res?'':`<button class="gh sm" data-late="${o.id}">${o.late?'À l’heure':'En retard'}</button>`}<button class="gh sm" data-res="${o.id}">${o.res?'Modifier':'Terminer'}</button></div>`:''}</div>`).join(''),'Aucune opération pour le moment.')+
+ (l.length>1?sbar('ops',[['date','Date'],['type','Type']],{k:'date',d:-1}):'')+rowsOr(l.map(o=>`<div class="item"><div class="date"><b>${o.date.slice(8)}</b><small>${wk(o.date)}</small></div><div class="mid"><b>${OPT[o.type]||esc(o.type)} · ${esc(o.time)}</b><small class="mu">${o.members.map(i=>esc(byId(i).name)).join(', ')||'—'}${o.note?' · '+esc(o.note):''}</small></div>${rt_(o)}${mg?`<div class="oa">${o.res?'':`<button class="gh sm" data-late="${o.id}">${o.late?'À l’heure':'En retard'}</button>`}<button class="gh sm" data-res="${o.id}">${o.res?'Modifier':'Terminer'}</button></div>`:''}</div>`).join(''),page==='ops'&&!hAll?'Aucune opération sur cette période.':'Aucune opération pour le moment.')+
  (rq&&mine.length?`<h3 class="sh3">Mes demandes</h3><div class="list">${mine.map(r=>reqRow(r,0)).join('')}</div>`:'')+
  (as?`<h3 class="sh3">Mes speedos</h3>`+rowsOr(my.map(s=>spRow(s,0)).join(''),'Aucun speedo déclaré.'):'')}
-function opsV(){return head('🎯 Opérations',canMgr(me)?'Déclare, termine et traite les demandes':'Celles auxquelles tu participes')+opsBody()}
+function opsV(){return head('🎯 Opérations',canMgr(me)?'Déclare, termine et traite les demandes':'Celles auxquelles tu participes')+wnav(1)+opsBody()}
 function valid(){
- const card=(s,a)=>`<article class="rv"><div class="shot">${s.photo?`<img src="${s.photo}" data-pv alt="Preuve">`:K[s.kind].i}</div><div class="rb"><b>${esc(byId(s.uid).name)}</b><span>${K[s.kind].i} ${s.qty} ${K[s.kind].u}${s.kind==='container'?'':' · '+fmt(s.amt)}</span><small class="mu">${fr(s.date)}</small>${a?`<div class="acts"><button class="btn" data-ok="${s.id}">Valider</button><button class="gh" data-no="${s.id}">Refuser</button></div>`:`<div style="margin-top:8px">${tag(s)}</div>`}</div></article>`,P=subs.filter(s=>s.st==='p').reverse(),D=subs.filter(s=>s.st!=='p').slice(0,9);
- return head('✅ Validation','Les preuves envoyées par les membres',back)+(P.length?`<div class="rvs">${P.map(s=>card(s,1)).join('')}</div>`:'<div class="empty">Tout est validé, bravo.</div>')+(D.length?`<h2 class="sh">Dernières décisions</h2><div class="rvs">${D.map(s=>card(s,0)).join('')}</div>`:'')}
+ const card=(s,a)=>`<article class="rv"><div class="shot">${s.photo?`<img src="${s.photo}" data-pv alt="Preuve">`:K[s.kind].i}</div><div class="rb"><b>${esc(byId(s.uid).name)}</b><span>${K[s.kind].i} ${s.qty} ${K[s.kind].u}${s.kind==='container'?'':' · '+fmt(s.amt)}</span><small class="mu">${fr(s.date)}</small>${a?`<div class="acts"><button class="btn" data-ok="${s.id}">Valider</button><button class="gh" data-no="${s.id}">Refuser</button></div>`:`<div style="margin-top:8px">${tag(s)}</div>`}</div></article>`,P=sortL('valid',subs.filter(s=>s.st==='p'),{date:s=>s.date,who:s=>byId(s.uid).name.toLowerCase(),qty:s=>s.qty},{k:'date',d:1}),D=sortL('validD',subs.filter(s=>s.st!=='p'&&(hAll||week().includes(s.date))),{date:s=>s.date,who:s=>byId(s.uid).name.toLowerCase(),qty:s=>s.qty,st:s=>s.st},{k:'date',d:-1}).slice(0,200);
+ return head('✅ Validation','Les preuves envoyées par les membres',back)+(P.length?sbar('valid',[['date','Date'],['who','Membre'],['qty','Quantité']],{k:'date',d:1})+`<div class="rvs">${P.map(s=>card(s,1)).join('')}</div>`:'<div class="empty">Tout est validé, bravo.</div>')+`<h2 class="sh">Décisions</h2>`+wnav(1)+sbar('validD',[['date','Date'],['who','Membre'],['qty','Quantité'],['st','Statut']],{k:'date',d:-1})+(D.length?`<div class="rvs">${D.map(s=>card(s,0)).join('')}</div>`:'<div class="empty">Aucune décision sur cette période.</div>')}
 function members(){
- return head('👥 Membres','Activation des comptes et hiérarchie',back)+`<div class="mbs">${[...users].sort((a,b)=>a.on-b.on||a.rank-b.rank).map(u=>`<article class="mb"><div class="av" style="--h:${hue(u.name)}">${esc(u.name[0]||'?')}</div><b>${esc(u.name)}</b><small class="mu">${esc(u.discord||'—')}</small>${u.adm||!u.on?`<span class="tag k">${rk(u)}</span>`:`<select data-rk="${u.id}">${RANKS.map((r,i)=>`<option value="${i}" ${i===u.rank?'selected':''}>${r}</option>`).join('')}</select>`}${u.adm?'<span class="tag v">Direction</span>':u.on?`<button class="gh sm" data-act="${u.id}" data-v="0">Désactiver</button>`:`<button class="btn sm" data-act="${u.id}" data-v="1">Activer</button>`}</article>`).join('')}</div>`}
+ return head('👥 Membres','Activation des comptes et hiérarchie',back)+sbar('mem',[['name','Nom'],['rank','Grade'],['st','Statut']],{k:'st',d:1})+`<div class="mbs">${sortL('mem',users,{name:u=>u.name.toLowerCase(),rank:u=>u.rank,st:u=>u.on?1:0},{k:'st',d:1}).map(u=>`<article class="mb"><div class="av" style="--h:${hue(u.name)}">${esc(u.name[0]||'?')}</div><b>${esc(u.name)}</b><small class="mu">${esc(u.discord||'—')}</small>${u.adm||!u.on?`<span class="tag k">${rk(u)}</span>`:`<select data-rk="${u.id}">${RANKS.map((r,i)=>`<option value="${i}" ${i===u.rank?'selected':''}>${r}</option>`).join('')}</select>`}${u.adm?'<span class="tag v">Direction</span>':u.on?`<button class="gh sm" data-act="${u.id}" data-v="0">Désactiver</button>`:`<button class="btn sm" data-act="${u.id}" data-v="1">Activer</button>`}</article>`).join('')}</div>`}
 let spds=[],absn=[],notifs=[],hf={k:'',s:''},rt='submissions',rop=null,pal=4;
 const SPT={acide:'Speedo d’acide',phosphore:'Phosphore rouge',anhydride:'Acide anhydride',autre:'Autre (speedo)'},GV={armes:'Armes',sale:'Argent sale',services:'Services',propre:'Argent propre'},NI={info:'🔔',ok:'✅',warn:'⚠️',ann:'📣',op:'🎯'};
-const canMgr=u=>u.rank===2||u.rank===3,canReq=u=>u.rank===4,canOps=u=>!ret(u),absOn=(id,d)=>absn.find(a=>a.uid===id&&a.from<=d&&d<=a.to);
+const canMgr=u=>!!u.adm||u.rank<=3,canReq=u=>u.rank===4,canOps=u=>!ret(u),absOn=(id,d)=>absn.find(a=>a.uid===id&&a.from<=d&&d<=a.to);
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'à l’instant':m<60?m+' min':m<1440?Math.round(m/60)+' h':Math.round(m/1440)+' j'};
 const back='<button class="gh sm" data-go="hub">← Administration</button>';
 const ADM=[['valid','Validation','✅',()=>subs.filter(s=>s.st==='p').length],['members','Membres','👥',()=>users.filter(u=>!u.on).length],['spd','Speedos','🧪',()=>spds.filter(s=>s.st==='p').length],['hist','Historique','🗂️'],['team','Équipe','🧭'],['stats','Stats','📊'],['abs','Absences','🏖️']],ADMP=ADM.map(a=>a[0]);
@@ -304,7 +306,7 @@ async function loadX(){
  const [a,n,s]=await Promise.all([q('absences','id,user_id,start_date,end_date,reason','start_date'),q('notifications','id,title,body,kind,read,created_at','created_at'),q('speedos','id,user_id,type,give,description,status,reason,created_at','created_at')]);
  absn=a.map(x=>({id:x.id,uid:x.user_id,from:x.start_date,to:x.end_date,reason:x.reason||''}));
  notifs=n.slice(0,50).map(x=>({id:x.id,title:x.title,body:x.body||'',kind:x.kind||'info',read:!!x.read,at:new Date(x.created_at).getTime()}));
- spds=s.map(x=>({id:x.id,uid:x.user_id,type:x.type,give:x.give,desc:x.description||'',st:x.status,reason:x.reason||''}))}
+ spds=s.map(x=>({id:x.id,at:x.created_at?iso(new Date(x.created_at)):today,uid:x.user_id,type:x.type,give:x.give,desc:x.description||'',st:x.status,reason:x.reason||''}))}
 const load0=load;load=async function(){await load0();await loadX()};
 const spRow=(s,a)=>`<div class="item"><span class="ni">🧪</span><div class="mid"><b>${esc(byId(s.uid).name)} · ${SPT[s.type]||esc(s.type)}</b><small class="mu">Veut : ${GV[s.give]||esc(s.give)}${s.desc?' · '+esc(s.desc):''}${s.reason?' · '+esc(s.reason):''}</small></div>${a&&s.st==='p'?`<button class="btn sm" data-sok="${s.id}">Valider</button><button class="gh sm" data-sno="${s.id}">Refuser</button>`:tag(s)}</div>`;
 function hub(){
@@ -312,12 +314,22 @@ function hub(){
  return head('🛡️ Administration','Tout piloter au même endroit')+
  `<h2 class="sh2">À traiter</h2><div class="todo">${T.map(t=>`<button class="td ${t[3]?'hot':''}" data-go="${t[0]}"><span class="ti2">${t[1]}</span><span class="tx"><b>${t[2]}</b><small>${t[3]?t[3]+' '+t[4]:'Rien à traiter'}</small></span><em>${t[3]}</em><i>→</i></button>`).join('')}</div>
  <div class="duo2"><button class="lk" data-go="hist"><span class="ti2">🗂️</span><span class="tx"><b>Historique</b><small>${subs.length} déclaration(s)</small></span><i>→</i></button><button class="lk" data-go="team"><span class="ti2">🧭</span><span class="tx"><b>Équipe</b><small>${nl} membre(s) suivi(s)</small></span><i>→</i></button></div>
- <h2 class="sh">Statistiques</h2>${statsBody()}`}
-function spd(){return head('🧪 Speedos associés','Les associés déclarent, la direction valide',back)+rowsOr([...spds].sort((a,b)=>(a.st!=='p')-(b.st!=='p')).map(s=>spRow(s,1)).join(''),'Aucun speedo.')}
+ <h2 class="sh">Statistiques</h2>${wnav()}${statsBody()}`}
+function spd(){
+ const g={who:s=>byId(s.uid).name.toLowerCase(),st:s=>s.st==='p'?0:s.st==='v'?1:2,date:s=>s.at||today},wd=week(),P=sortL('spd',spds.filter(s=>s.st==='p'),g,{k:'st',d:1}),D=sortL('spdD',spds.filter(s=>s.st!=='p'&&(hAll||wd.includes(s.at||today))),g,{k:'date',d:-1});
+ return head('🧪 Speedos associés','Les associés déclarent, la direction valide',back)+(P.length?`<h2 class="sh">À valider</h2>`+sbar('spd',[['date','Date'],['who','Membre']],{k:'st',d:1})+`<div class="list">${P.map(s=>spRow(s,1)).join('')}</div>`:'<div class="empty">Aucun speedo à valider.</div>')+
+ `<h2 class="sh">Décisions</h2>`+wnav(1)+sbar('spdD',[['date','Date'],['who','Membre'],['st','Statut']],{k:'date',d:-1})+rowsOr(D.map(s=>spRow(s,0)).join(''),'Aucun speedo sur cette période.')}
 function hist(){
- const l=subs.filter(s=>(!hf.k||s.kind===hf.k)&&(!hf.s||s.st===hf.s)).slice(0,80),ch=(key,arr)=>`<div class="chips">${arr.map(([v,t])=>`<button class="chip ${hf[key]===v?'on':''}" data-hf="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
- return head('🗂️ Historique','Toutes les déclarations',back)+ch('k',[['','Tout'],...Object.entries(K).map(([k,v])=>[k,v.i+' '+v.t])])+ch('s',[['','Tous statuts'],['p','À valider'],['v','Validés'],['r','Refusés']])+
+ const l=sortL('hist',subs.filter(s=>(!hf.k||s.kind===hf.k)&&(!hf.s||s.st===hf.s)&&(hAll||week().includes(s.date))),{date:s=>s.date,who:s=>byId(s.uid).name.toLowerCase(),qty:s=>s.qty,amt:s=>s.amt,st:s=>s.st},{k:'date',d:-1}).slice(0,200),ch=(key,arr)=>`<div class="chips">${arr.map(([v,t])=>`<button class="chip ${hf[key]===v?'on':''}" data-hf="${key}" data-v="${v}">${t}</button>`).join('')}</div>`;
+ return head('🗂️ Historique','Toutes les déclarations',back)+wnav(1)+ch('k',[['','Tout'],...Object.entries(K).map(([k,v])=>[k,v.i+' '+v.t])])+ch('s',[['','Tous statuts'],['p','À valider'],['v','Validés'],['r','Refusés']])+sbar('hist',[['date','Date'],['who','Membre'],['qty','Quantité'],['amt','Montant'],['st','Statut']],{k:'date',d:-1})+
  rowsOr(l.map(s=>`<div class="item"><div class="date"><b>${s.date.slice(8)}</b><small>${wk(s.date)}</small></div><div class="mid"><b>${esc(byId(s.uid).name)}</b><small class="mu">${K[s.kind].i} ${s.qty} ${K[s.kind].u}${s.kind==='container'?'':' · '+fmt(s.amt)}${s.reason?' · '+esc(s.reason):''}</small></div>${proof(s)}${tag(s)}</div>`).join(''),'Aucune déclaration.')}
+const SO={};
+const sget=(id,def)=>SO[id]||(SO[id]={...def});
+const sbar=(id,opts,def)=>{const c=sget(id,def);return `<div class="chips sorts"><span class="mu">Trier</span>${opts.map(([k,t])=>`<button class="chip ${c.k===k?'on':''}" data-so="${id}:${k}">${t}${c.k===k?(c.d>0?' ▲':' ▼'):''}</button>`).join('')}</div>`};
+const tha=(id,k,t,n,def)=>{const c=sget(id,def);return `<th class="${n?'n':''} ${c.k===k?'on':''}"><button data-so="${id}:${k}">${t}<span class="ar">${c.k===k?(c.d>0?'▲':'▼'):'↕'}</span></button></th>`};
+function sortL(id,list,g,def){const c=sget(id,def),f=g[c.k]||g[def.k];return [...list].sort((a,b)=>{const x=f(a),y=f(b),r=typeof x==='string'?x.localeCompare(y,'fr'):x-y;return r*c.d})}
+function wnav(all){
+ const wd=week();return `<div class="wnav">${all?`<button class="chip ${hAll?'on':''}" data-hall>Toutes les semaines</button>`:''}${all&&hAll?'':`<button class="gh sm" data-w="1" aria-label="Semaine précédente">←</button><span class="wl"><b>${fr(wd[0]).slice(0,5)} → ${fr(wd[6])}</b><small>${wOff?'Il y a '+wOff+' semaine'+(wOff>1?'s':''):'Semaine en cours'}</small></span><button class="gh sm" data-w="-1" aria-label="Semaine suivante" ${wOff?'':'disabled'}>→</button>${wOff?'<button class="gh sm" data-w="0">Aujourd’hui</button>':''}`}</div>`}
 let ts={k:'rank',d:1};const DJL=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 function team(){
  const wd=week(),tot=(id,k)=>wd.reduce((a,d)=>a+dq(id,d,k,'v'),0),money=id=>subs.filter(s=>s.uid===id&&s.st==='v'&&wd.includes(s.date)).reduce((a,s)=>a+s.amt,0),pend=id=>subs.filter(s=>s.uid===id&&s.st==='p'&&wd.includes(s.date)).length,sc=k=>u=>done(u.id,k)*1000+tot(u.id,k),
@@ -327,27 +339,26 @@ function team(){
  cell=(id,k)=>{const v=K[k],d=done(id,k),part=wd.map((x,i)=>({i,q:dq(id,x,k,'v')})).filter(p=>p.q>0&&p.q<v.max);return `${d>=MIN?`<span class="tag v">${d} / ${MIN}</span>`:`<span class="mu">${d} / ${MIN}</span>`}<div class="sub1">${tot(id,k)} ${v.u} validés${part.length?' · partiel : '+part.map(p=>`${DJL[p.i]} ${p.q}/${v.max}`).join(', '):''}</div>`},
  rows=list.map(u=>{const gone=wd.filter(d=>absOn(u.id,d)),ab=gone.length?absOn(u.id,gone[0]):null,who=`<b>${esc(u.name)}</b>`+(ab?`<div style="margin-top:3px"><span class="tag p">Absent · ${gone.length===7?'semaine entière':gone.map(d=>DJL[wd.indexOf(d)]).join(', ')}</span>${ab.reason?`<div class="sub1">${esc(ab.reason)}</div>`:''}</div>`:'');
   return `<tr class="${ab?'abs':''}"><td>${who}</td><td><span class="tag k">${rk(u)}</span></td><td class="n">${cell(u.id,'container')}</td><td class="n">${cell(u.id,'atm')}</td><td class="n">${cell(u.id,'superette')}</td><td class="n"><b>${fmt(money(u.id))}</b></td><td class="n">${pend(u.id)||'—'}</td></tr>`}).join(''),as=users.filter(u=>u.on&&asso(u));
- return head('📊 Suivi équipe',`Semaine du ${fr(wd[0])} · minimum ${MIN} jours complets par activité (${K.container.max} conteneurs, ${K.atm.max} ATM ou ${K.superette.max} supérettes par jour)`,'<button class="gh sm" data-go="abs">🏖️ Absences</button>'+back)+
+ return head('📊 Suivi équipe',`Semaine du ${fr(wd[0])} · minimum ${MIN} jours complets par activité (${K.container.max} conteneurs, ${K.atm.max} ATM ou ${K.superette.max} supérettes par jour)`,'<button class="gh sm" data-go="abs">🏖️ Absences</button>'+back)+wnav()+
  `<div class="tw"><table style="min-width:880px"><thead><tr>${th('name','Membre')}${th('rank','Rang')}${th('container','Conteneurs (jours)',1)}${th('atm','ATM (jours)',1)}${th('superette','Supérettes (jours)',1)}${th('money','Argent validé',1)}${th('pend','En attente',1)}</tr></thead><tbody>${rows||'<tr><td colspan="7" class="mu">Aucun membre actif.</td></tr>'}</tbody></table></div>`+
  `<h2 class="sh">Suivi des associés</h2><div class="tw"><table style="min-width:520px"><thead><tr><th>Associé</th><th class="n">Déclarés</th><th class="n">Validés</th><th class="n">Refusés</th></tr></thead><tbody>${as.map(u=>{const w=spds.filter(x=>x.uid===u.id);return `<tr><td><b>${esc(u.name)}</b></td><td class="n">${w.length}</td><td class="n">${w.filter(x=>x.st==='v').length}</td><td class="n">${w.filter(x=>x.st==='r').length}</td></tr>`}).join('')||'<tr><td colspan="4" class="mu">Aucun associé actif.</td></tr>'}</tbody></table></div>`}
 function rankTbl(){
  const m=users.filter(u=>u.on&&canD(u)),wd=week(),
- rows=m.map(u=>{const mine=subs.filter(s=>s.uid===u.id&&wd.includes(s.date)),v=mine.filter(s=>s.st==='v'),d=Object.keys(K).map(k=>done(u.id,k));return{u,d,days:d.reduce((a,b)=>a+Math.min(MIN,b),0),money:v.reduce((a,s)=>a+s.amt,0),qty:v.filter(s=>s.kind==='container').reduce((a,s)=>a+s.qty,0),pend:mine.filter(s=>s.st==='p').length,rej:mine.filter(s=>s.st==='r').length,ab:absOn(u.id,today)}});
- rows.sort((a,b)=>b[rs]-a[rs]||b.money-a.money||b.days-a.days||a.u.name.localeCompare(b.u.name,'fr'));
- const ch=[['money','Argent validé'],['days','Jours complets'],['qty','Conteneurs validés']].map(([k,t])=>`<button class="chip ${rs===k?'on':''}" data-rs="${k}">${t}</button>`).join(''),
- dc=n=>`<span class="dayc ${n>=MIN?'ok':''}">${Math.min(n,MIN)}/${MIN}</span>`;
- return `<div class="chips">${ch}</div>`+(rows.length?`<div class="tw"><table><thead><tr><th>#</th><th>Membre</th><th>📦 Conteneurs</th><th>🏧 ATM</th><th>🏪 Supérettes</th><th class="n">Conteneurs validés</th><th class="n">Argent validé</th><th class="n">En attente</th><th class="n">Refusées</th><th>Statut</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td><span class="pos ${i<3?'p'+(i+1):''}">${i+1}</span></td><td class="rkn"><b>${esc(r.u.name)}</b><small>${rk(r.u)}</small></td><td>${dc(r.d[0])}</td><td>${dc(r.d[1])}</td><td>${dc(r.d[2])}</td><td class="n">${r.qty}</td><td class="n"><b>${fmt(r.money)}</b></td><td class="n">${r.pend||'—'}</td><td class="n">${r.rej?`<span class="tag r">${r.rej}</span>`:'—'}</td><td>${r.ab?`<span class="tag p">Absent${r.ab.reason?' · '+esc(r.ab.reason):''}</span>`:'<span class="tag v">Actif</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun membre actif.</div>')}
+ rows=m.map(u=>{const mine=subs.filter(s=>s.uid===u.id&&wd.includes(s.date)),v=mine.filter(s=>s.st==='v'),d=Object.keys(K).map(k=>done(u.id,k));return{u,d,days:d.reduce((a,b)=>a+Math.min(MIN,b),0),money:v.reduce((a,s)=>a+s.amt,0),qty:v.filter(s=>s.kind==='container').reduce((a,s)=>a+s.qty,0),pend:mine.filter(s=>s.st==='p').length,rej:mine.filter(s=>s.st==='r').length,ab:wd.map(d=>absOn(u.id,d)).find(Boolean)}});
+ [...rows].sort((a,b)=>b.money-a.money||b.days-a.days||a.u.name.localeCompare(b.u.name,'fr')).forEach((r,i)=>r.pos=i+1);
+ const DEF={k:'money',d:-1},L=sortL('rk',rows,{pos:r=>r.pos,name:r=>r.u.name.toLowerCase(),rank:r=>r.u.rank,c0:r=>r.d[0],c1:r=>r.d[1],c2:r=>r.d[2],qty:r=>r.qty,money:r=>r.money,pend:r=>r.pend,rej:r=>r.rej,ab:r=>r.ab?1:0},DEF),H=(k,t,n)=>tha('rk',k,t,n,DEF),dc=n=>`<span class="dayc ${n>=MIN?'ok':''}">${Math.min(n,MIN)}/${MIN}</span>`;
+ return rows.length?`<div class="tw"><table style="min-width:960px"><thead><tr>${H('pos','#')}${H('name','Membre')}${H('rank','Grade')}${H('c0','📦 Conteneurs')}${H('c1','🏧 ATM')}${H('c2','🏪 Supérettes')}${H('qty','Conteneurs validés',1)}${H('money','Argent validé',1)}${H('pend','En attente',1)}${H('rej','Refusées',1)}${H('ab','Statut')}</tr></thead><tbody>${L.map(r=>`<tr><td><span class="pos ${r.pos<=3?'p'+r.pos:''}">${r.pos}</span></td><td><b>${esc(r.u.name)}</b></td><td><span class="tag k">${rk(r.u)}</span></td><td>${dc(r.d[0])}</td><td>${dc(r.d[1])}</td><td>${dc(r.d[2])}</td><td class="n">${r.qty}</td><td class="n"><b>${fmt(r.money)}</b></td><td class="n">${r.pend||'—'}</td><td class="n">${r.rej?`<span class="tag r">${r.rej}</span>`:'—'}</td><td>${r.ab?`<span class="tag p">Absent${r.ab.reason?' · '+esc(r.ab.reason):''}</span>`:'<span class="tag v">Actif</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun membre actif.</div>'}
 function statsBody(){
  const m=users.filter(u=>u.on&&canD(u)),wd=week(),mon=id=>subs.filter(s=>(!id||s.uid===id)&&s.st==='v'&&s.kind!=='container'&&wd.includes(s.date)).reduce((a,s)=>a+s.amt,0),
  q=k=>m.length?Math.round(m.filter(u=>done(u.id,k)>=MIN).length/m.length*100):0,top=m.map(u=>({u,v:mon(u.id)})).sort((a,b)=>b.v-a.v).slice(0,5),mx=top[0]?.v||1,days=m.reduce((a,u)=>a+Object.keys(K).reduce((b,k)=>b+done(u.id,k),0),0);
  return `<div class="bento"><article class="tile"><div class="tt"><span>Argent validé</span></div><div class="num s">${fmt(mon())}</div></article><article class="tile"><div class="tt"><span>Jours complets</span></div><div class="num">${days}</div><p>sur ${m.length*3*MIN} attendus</p></article></div>
  <h2 class="sh">Quotas atteints</h2><div class="list">${Object.entries(K).map(([k,v])=>`<div class="item"><span class="ni">${v.i}</span><div class="mid"><b>${v.t} · ${q(k)} % des membres</b><div class="meter"><i style="width:${q(k)}%"></i></div></div></div>`).join('')}</div>
  <h2 class="sh">Classement</h2>`+rankTbl()}
-function stats(){return head('📊 Statistiques','Semaine en cours',back)+statsBody()}
+function stats(){return head('📊 Statistiques','Par semaine',back)+wnav()+statsBody()}
 function abs(){
  const mem=users.filter(u=>u.on).sort((a,b)=>a.name.localeCompare(b.name,'fr')),st=a=>a.to<today?'<span class="tag k">Terminée</span>':a.from>today?'<span class="tag p">À venir</span>':'<span class="tag v">En cours</span>';
- return head('🏖️ Absences','Les absents sont signalés dans Équipe',back)+`<form id="fab" class="tile fab"><select name="m" required><option value="">Membre…</option>${mem.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><input name="d1" type="date" value="${today}" required><input name="d2" type="date" value="${today}" required><input name="r" maxlength="80" placeholder="Motif (facultatif)"><button class="btn">+ Ajouter</button></form><h2 class="sh">Absences</h2>`+
- rowsOr(absn.map(a=>`<div class="item"><div class="mid"><b>${esc(byId(a.uid).name)}</b><small class="mu">${fr(a.from)} → ${fr(a.to)}${a.reason?' · '+esc(a.reason):''}</small></div>${st(a)}<button class="gh sm" data-delabs="${a.id}">Supprimer</button></div>`).join(''),'Aucune absence enregistrée.')}
+ return head('🏖️ Absences','Les absents sont signalés dans Équipe',back)+`<form id="fab" class="tile fab"><select name="m" required><option value="">Membre…</option>${mem.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select><input name="d1" type="date" value="${today}" required><input name="d2" type="date" value="${today}" required><input name="r" maxlength="80" placeholder="Motif (facultatif)"><button class="btn">+ Ajouter</button></form><h2 class="sh">Absences</h2>`+wnav(1)+sbar('abs',[['from','Début'],['who','Membre']],{k:'from',d:-1})+
+ rowsOr(sortL('abs',absn.filter(a=>hAll||(wOff?a.from<=week()[6]&&a.to>=week()[0]:a.to>=week()[0])),{from:a=>a.from,who:a=>byId(a.uid).name.toLowerCase()},{k:'from',d:-1}).map(a=>`<div class="item"><div class="mid"><b>${esc(byId(a.uid).name)}</b><small class="mu">${fr(a.from)} → ${fr(a.to)}${a.reason?' · '+esc(a.reason):''}</small></div>${st(a)}<button class="gh sm" data-delabs="${a.id}">Supprimer</button></div>`).join(''),'Aucune absence sur cette période.')}
 function settingsBox(){
  const sw=(p,i)=>`<button class="tile pal ${i===pal?'on':''}" data-pal="${i}" style="background:linear-gradient(135deg,${p[1].join(',')})"><b>${p[0]}</b><span><i style="background:${p[2]}"></i><i style="background:${p[3]}"></i></span></button>`,L=PAL.length-1;
  return `<div class="bento">${PAL.slice(0,L).map(sw).join('')}<div class="tile pal pc ${pal===L?'on':''}"><b>Mes couleurs</b><div class="cc"><label>Principale<input type="color" data-cc="a" value="${cust.a}"></label><label>Secondaire<input type="color" data-cc="b" value="${cust.b}"></label></div><button class="btn sm" data-pal="${L}">Utiliser</button></div></div>`}
@@ -375,10 +386,10 @@ $('#view').onclick=e=>{const t=e.target.closest('button,img');if(!t)return;const
 $('#view').onchange=e=>{const s=e.target.closest('[data-rk]');if(s&&isA(me))wr('profiles',s.dataset.rk,{rank:+s.value})};
 $('#frf').onsubmit=e=>{e.preventDefault();$('#dr').close();wr('submissions',rid,{status:'r',reason:$('#rr').value})};
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)$('#'+c.dataset.close).close()});
-function openDecl(k){dk=k;const v=K[k],c=k==='container';$('#fd').reset();$('#dt').textContent='Déclarer · '+v.t;$('#sd').value=today;$('#sd').min=ws(today);$('#sd').max=today;$('#sq').max=v.max;$('#wa').classList.toggle('hide',c);$('#wp').classList.toggle('hide',!c);$('#sm').textContent='';$('#dd').showModal()}
+function openDecl(k){dk=k;const v=K[k],c=k==='container';$('#fd').reset();$('#dt').textContent='Déclarer · '+v.t;$('#sd').value=today;$('#sd').removeAttribute('min');$('#sd').max=today;$('#sq').max=v.max;$('#wa').classList.toggle('hide',c);$('#wp').classList.toggle('hide',!c);$('#sm').textContent='';$('#dd').showModal()}
 function blob(f){return new Promise((ok,ko)=>{const i=new Image,u=URL.createObjectURL(f);i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('image')),'image/jpeg',.82)};i.onerror=ko;i.src=u})}
 $('#fd').onsubmit=async e=>{e.preventDefault();today=iso(new Date());const k=dk,v=K[k],c=k==='container',d=$('#sd').value,q=+$('#sq').value,a=Math.round(+$('#sa').value),f=$('#sp').files[0],m=$('#sm');
- if(d>today||ws(d)!==ws(today))return m.textContent='Date invalide : semaine en cours uniquement.';
+ if(!d||d>today)return m.textContent='Date invalide : choisis aujourd’hui ou un jour passé.';
  if(c&&!f&&!demo)return m.textContent='Ajoute une photo comme preuve.';
  if(!c&&!(a>0))return m.textContent='Entre le montant récolté.';
  if(q<1||dq(me.id,d,k)+q>v.max)return m.textContent=`Limite de ${v.max} ${v.u} par jour.`;
@@ -387,7 +398,7 @@ $('#fd').onsubmit=async e=>{e.preventDefault();today=iso(new Date());const k=dk,
   else{let path=null;if(c){const b=await blob(f);path=`${me.id}/${crypto.randomUUID()}.jpg`;const {error}=await sb.storage.from('proofs').upload(path,b,{contentType:'image/jpeg'});if(error)throw error}
    const row={user_id:me.id,work_date:d,quantity:q,photo_path:path,note:'',status:'p',kind:k};if(!c)row.amount=a;
    const {error}=await sb.from('submissions').insert(row);if(error){if(path)await sb.storage.from('proofs').remove([path]);throw error}await load()}
-  $('#dd').close();render();flash('Déclaration envoyée.')}catch(x){console.error(x);m.textContent='Envoi impossible : '+(x.message||'vérifie tes droits.')}};
+  $('#dd').close();wOff=Math.max(0,Math.min(52,Math.round((Date.parse(ws(today))-Date.parse(ws(d)))/6048e5)));render();flash('Déclaration envoyée.')}catch(x){console.error(x);m.textContent='Envoi impossible : '+(x.message||'vérifie tes droits.')}};
 /* connexion */
 async function email(k){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(k));return 'rp-'+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')+'@los-sicarios.app'}
 const pw=p=>'LS!'+p;
@@ -442,9 +453,9 @@ $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t
  if(g.delabs&&isA(me))delAbs(g.delabs)});
 $('#frf').onsubmit=e=>{e.preventDefault();$('#dr').close();wr(rt,rid,{status:'r',reason:$('#rr').value})};
 $('#drs').onclick=e=>{const b=e.target.closest('[data-set]');if(!b)return;$('#drs').close();wr('operations',rop,{result:b.dataset.set==='clear'?null:b.dataset.set,late:false})};
-function openOp(){$('#fop').reset();$('#od').value=today;$('#od').min=today;$('#oi').value='21:00';$('#om').textContent='';$('#opp').innerHTML=users.filter(u=>u.on).map(u=>`<label><input type="checkbox" value="${u.id}" ${u.id===me.id?'checked':''}>${esc(u.name)}</label>`).join('');$('#dop').showModal()}
+function openOp(){$('#fop').reset();$('#od').value=today;$('#od').removeAttribute('min');$('#oi').value='21:00';$('#om').textContent='';$('#opp').innerHTML=users.filter(u=>u.on).map(u=>`<label><input type="checkbox" value="${u.id}" ${u.id===me.id?'checked':''}>${esc(u.name)}</label>`).join('');$('#dop').showModal()}
 $('#fop').onsubmit=async e=>{e.preventDefault();const m=$('#om'),mem=[...document.querySelectorAll('#opp input:checked')].map(i=>i.value),d=$('#od').value,r={op_type:$('#ot').value,op_date:d,op_time:$('#oi').value,members:mem,note:$('#onote').value.trim()};
- if(d<today)return m.textContent='Choisis aujourd’hui ou un jour à venir.';if(!mem.length)return m.textContent='Choisis au moins un participant.';
+ if(!d)return m.textContent='Choisis une date.';if(!mem.length)return m.textContent='Choisis au moins un participant.';
  try{if(demo)ops.unshift({id:'x'+Date.now(),type:r.op_type,date:d,time:r.op_time,members:mem,note:r.note,res:null,late:false});else{const {error}=await sb.from('operations').insert({created_by:me.id,...r});if(error)throw error;await load()}$('#dop').close();render();flash('Opération déclarée.')}
  catch(x){console.error(x);m.textContent='Envoi impossible : table « operations » manquante ou droits insuffisants.'}};
 $('#xt').onchange=()=>$('#xw').classList.toggle('hide',$('#xt').value!=='autre');
@@ -471,12 +482,12 @@ async function acceptReq(id){const r=reqs.find(x=>x.id===id);if(!r)return;
  else{const a=await sb.from('operations').insert({created_by:me.id,op_type:r.type,op_date:r.date,op_time:r.time||'21:00',members:[r.uid],note:r.note});if(a.error)throw a.error;const b=await sb.from('op_requests').update({status:'v'}).eq('id',id);if(b.error)throw b.error;await load()}
  render();flash('Demande acceptée : opération créée.')}catch(x){console.error(x);flash('Action refusée : vérifie tes droits (SQL à exécuter ?).')}}
 $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const g=t.dataset;
- if('newreq' in g&&canReq(me)){$('#frq').reset();$('#qd').value=today;$('#qd').min=today;$('#qi').value='21:00';$('#qm').textContent='';$('#drq').showModal()}
+ if('newreq' in g&&canReq(me)){$('#frq').reset();$('#qd').value=today;$('#qd').removeAttribute('min');$('#qi').value='21:00';$('#qm').textContent='';$('#drq').showModal()}
  if(g.racc&&canMgr(me))acceptReq(g.racc);
  if(g.rno&&canMgr(me)){rid=g.rno;rt='op_requests';$('#frf').reset();$('#dr').showModal()}});
 $('#view').addEventListener('input',e=>{const c=e.target.closest('[data-cc]');if(!c)return;cust[c.dataset.cc]=c.value;pal=PAL.length-1;applyPal()});
 $('#view').addEventListener('change',e=>{if(e.target.closest('[data-cc]'))render()});
-$('#frq').onsubmit=async e=>{e.preventDefault();const m=$('#qm'),d=$('#qd').value,r={op_type:$('#qt').value,op_date:d,op_time:$('#qi').value,note:$('#qn').value.trim()};if(d<today)return m.textContent='Choisis aujourd’hui ou un jour à venir.';
+$('#frq').onsubmit=async e=>{e.preventDefault();const m=$('#qm'),d=$('#qd').value,r={op_type:$('#qt').value,op_date:d,op_time:$('#qi').value,note:$('#qn').value.trim()};if(!d)return m.textContent='Choisis une date.';
  try{if(demo)reqs.unshift({id:'x'+Date.now(),uid:me.id,type:r.op_type,date:d,time:r.op_time,note:r.note,st:'p',reason:''});else{const {error}=await sb.from('op_requests').insert({user_id:me.id,...r,status:'p'});if(error)throw error;await load()}$('#drq').close();render();flash('Demande envoyée aux responsables.')}
  catch(x){console.error(x);m.textContent='Envoi impossible : table « op_requests » manquante ou droits insuffisants.'}};
 /* connexion à la demande */
@@ -488,6 +499,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
 $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const g=t.dataset;if(g.login)openLogin(g.login);if(g.rs){rs=g.rs;render()}});
 render();
 $('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t||!t.dataset.ts)return;const k=t.dataset.ts;ts=ts.k===k?{k,d:-ts.d}:{k,d:(k==='name'||k==='rank')?1:-1};render()});
+$('#view').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const g=t.dataset;
+ if(g.w!==undefined){wOff=g.w==='0'?0:Math.max(0,Math.min(52,wOff+(+g.w)));render()}
+ if('hall' in g){hAll=!hAll;render()}
+ if(g.so){const [id,k]=g.so.split(':'),c=sget(id,{k,d:-1});if(c.k===k)c.d=-c.d;else{c.k=k;c.d=/^(name|rank|pos|who|type)$/.test(k)?1:-1}render()}});
 /* démarrage */
 (async()=>{try{sb=supabase.createClient(SB_URL,SB_KEY);const {data:{session}}=await sb.auth.getSession();
  if(session){await load();const u=users.find(x=>x.id===session.user.id);if(u?.on)enter(u);else await sb.auth.signOut()}
